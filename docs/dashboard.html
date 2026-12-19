@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexus Smart Cane — Caregiver Dashboard</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 600px;
+      margin: 24px auto;
+      padding: 0 16px;
+      background: #f5f7fa;
+      color: #111827;
+    }
+    .banner {
+      padding: 18px;
+      border-radius: 12px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 16px;
+      color: #fff;
+      background: #16a34a;
+    }
+    .banner.alert {
+      background: #dc2626;
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.78; }
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+    .row { margin: 8px 0; font-size: 0.96rem; }
+    .label { font-weight: 600; color: #374151; }
+    a.map-btn {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 10px 14px;
+      background: #2563eb;
+      color: #fff;
+      text-decoration: none;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+    button.ack-btn {
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      border: none;
+      border-radius: 8px;
+      background: #111827;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.ack-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <h1>Caregiver Live Dashboard</h1>
+  <div id="statusBanner" class="banner">STATUS: NORMAL</div>
+
+  <div class="card">
+    <div class="row"><span class="label">Source:</span> <span id="sourceText">—</span></div>
+    <div class="row"><span class="label">Last Coordinates:</span> <span id="coordsText">—</span></div>
+    <div class="row"><span class="label">Accuracy:</span> <span id="accuracyText">—</span></div>
+    <div class="row"><span class="label">Timestamp:</span> <span id="timeText">—</span></div>
+    <div class="row"><span class="label">Acknowledged:</span> <span id="ackText">—</span></div>
+
+    <a id="mapLink" class="map-btn" href="#" target="_blank" style="display: none;">Open in Google Maps</a>
+    <button id="ackBtn" class="ack-btn" type="button" disabled>Acknowledge / Clear SOS</button>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    // === PASTE YOUR FIREBASE CONFIG & DATABASE URL HERE ===
+    const firebaseConfig = {
+      apiKey: "PASTE_YOUR_API_KEY",
+      authDomain: "PASTE_YOUR_AUTH_DOMAIN",
+      databaseURL: "PASTE_YOUR_DATABASE_URL", // e.g. https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app
+      projectId: "PASTE_YOUR_PROJECT_ID",
+      storageBucket: "PASTE_YOUR_STORAGE_BUCKET",
+      messagingSenderId: "PASTE_YOUR_MESSAGING_SENDER_ID",
+      appId: "PASTE_YOUR_APP_ID"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const latestRef = ref(db, "canes/nexus-01/latest");
+    const statusBanner = document.getElementById("statusBanner");
+    const sourceText = document.getElementById("sourceText");
+    const coordsText = document.getElementById("coordsText");
+    const accuracyText = document.getElementById("accuracyText");
+    const timeText = document.getElementById("timeText");
+    const ackText = document.getElementById("ackText");
+    const mapLink = document.getElementById("mapLink");
+    const ackBtn = document.getElementById("ackBtn");
+
+    onValue(latestRef, (snapshot) => {
+      const data = snapshot.val();
+      if (!data) {
+        statusBanner.textContent = "STATUS: WAITING FOR DATA";
+        statusBanner.classList.remove("alert");
+        return;
+      }
+
+      if (data.active) {
+        statusBanner.textContent = "ACTIVE SOS ALERT";
+        statusBanner.classList.add("alert");
+        ackBtn.disabled = false;
+      } else {
+        statusBanner.textContent = "STATUS: NORMAL / ACKNOWLEDGED";
+        statusBanner.classList.remove("alert");
+        ackBtn.disabled = true;
+      }
+
+      sourceText.textContent = data.source || "—";
+      ackText.textContent = data.acknowledged ? "Yes" : "No";
+      timeText.textContent = data.timestamp ? new Date(data.timestamp).toLocaleString() : "—";
+
+      if (typeof data.lat === "number" && typeof data.lng === "number") {
+        coordsText.textContent = `${data.lat.toFixed(6)}, ${data.lng.toFixed(6)}`;
+        accuracyText.textContent = typeof data.accuracy === "number" ? `±${Math.round(data.accuracy)}m` : "—";
+        mapLink.href = `https://www.google.com/maps?q=${data.lat},${data.lng}`;
+        mapLink.style.display = "inline-block";
+      } else {
+        coordsText.textContent = "Unavailable";
+        accuracyText.textContent = "—";
+        mapLink.style.display = "none";
+      }
+    });
+
+    ackBtn.addEventListener("click", () => {
+      update(latestRef, {
+        active: false,
+        acknowledged: true,
+        acknowledgedAt: Date.now()
+      });
+    });
+  </script>
+</body>
+</html>
