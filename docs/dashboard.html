@@ -40,6 +40,22 @@
     }
     .row { margin: 8px 0; font-size: 0.96rem; }
     .label { font-weight: 600; color: #374151; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-left: 4px;
+    }
+    .badge.fall {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .badge.manual {
+      background: #dbeafe;
+      color: #1e40af;
+    }
     a.map-btn {
       display: inline-block;
       margin-top: 10px;
@@ -73,7 +89,11 @@
   <div id="statusBanner" class="banner">STATUS: NORMAL</div>
 
   <div class="card">
-    <div class="row"><span class="label">Source:</span> <span id="sourceText">—</span></div>
+    <div class="row">
+      <span class="label">Source:</span>
+      <span id="sourceText">—</span>
+      <span id="alertBadge" class="badge" style="display: none;"></span>
+    </div>
     <div class="row"><span class="label">Last Coordinates:</span> <span id="coordsText">—</span></div>
     <div class="row"><span class="label">Accuracy:</span> <span id="accuracyText">—</span></div>
     <div class="row"><span class="label">Timestamp:</span> <span id="timeText">—</span></div>
@@ -103,6 +123,7 @@
     const latestRef = ref(db, "canes/nexus-01/latest");
     const statusBanner = document.getElementById("statusBanner");
     const sourceText = document.getElementById("sourceText");
+    const alertBadge = document.getElementById("alertBadge");
     const coordsText = document.getElementById("coordsText");
     const accuracyText = document.getElementById("accuracyText");
     const timeText = document.getElementById("timeText");
@@ -110,16 +131,24 @@
     const mapLink = document.getElementById("mapLink");
     const ackBtn = document.getElementById("ackBtn");
 
+    function getAlertTag(source) {
+      return source === "fall" ? "[AUTO FALL DETECTED]" : "[MANUAL SOS]";
+    }
+
     onValue(latestRef, (snapshot) => {
       const data = snapshot.val();
       if (!data) {
         statusBanner.textContent = "STATUS: WAITING FOR DATA";
         statusBanner.classList.remove("alert");
+        alertBadge.style.display = "none";
         return;
       }
 
+      const isFall = data.source === "fall";
+      const alertTag = getAlertTag(data.source);
+
       if (data.active) {
-        statusBanner.textContent = "ACTIVE SOS ALERT";
+        statusBanner.textContent = `ACTIVE SOS ALERT — ${alertTag}`;
         statusBanner.classList.add("alert");
         ackBtn.disabled = false;
       } else {
@@ -129,6 +158,14 @@
       }
 
       sourceText.textContent = data.source || "—";
+      if (data.source) {
+        alertBadge.textContent = alertTag;
+        alertBadge.className = `badge ${isFall ? "fall" : "manual"}`;
+        alertBadge.style.display = "inline-block";
+      } else {
+        alertBadge.style.display = "none";
+      }
+
       ackText.textContent = data.acknowledged ? "Yes" : "No";
       timeText.textContent = data.timestamp ? new Date(data.timestamp).toLocaleString() : "—";
 
@@ -136,6 +173,7 @@
         coordsText.textContent = `${data.lat.toFixed(6)}, ${data.lng.toFixed(6)}`;
         accuracyText.textContent = typeof data.accuracy === "number" ? `±${Math.round(data.accuracy)}m` : "—";
         mapLink.href = `https://www.google.com/maps?q=${data.lat},${data.lng}`;
+        mapLink.textContent = `Open in Google Maps ${alertTag}`;
         mapLink.style.display = "inline-block";
       } else {
         coordsText.textContent = "Unavailable";
