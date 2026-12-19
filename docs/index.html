@@ -166,6 +166,18 @@ function handleBleMessage(rawMsg) {
         handleSos(upper.includes("FALL") ? "fall" : "ble-sos");
       } else if (upper.includes("WATER") || upper.includes("PUDDLE")) {
         speakOverride("Puddle detected.");
+      } else if (upper.includes("OBSTACLE_ALL")) {
+        speakOverride("Obstacles on all sides. Please turn 180 degrees.");
+      } else if (upper.includes("OBSTACLE_FRONT_LEFT")) {
+        speakOverride("Obstacle ahead and on your left. Move diagonally to the right, then move forward.");
+      } else if (upper.includes("OBSTACLE_FRONT_RIGHT")) {
+        speakOverride("Obstacle ahead and on your right. Move diagonally to the left, then move forward.");
+      } else if (upper.includes("OBSTACLE_LEFT_RIGHT")) {
+        speakOverride("Obstacles on both sides. Move straight ahead carefully.");
+      } else if (upper.includes("OBSTACLE_LEFT")) {
+        speakOverride("Obstacle on your left.");
+      } else if (upper.includes("OBSTACLE_RIGHT")) {
+        speakOverride("Obstacle on your right.");
       } else if (upper.includes("OBSTACLE")) {
         speakOverride("Obstacle ahead.");
       }
