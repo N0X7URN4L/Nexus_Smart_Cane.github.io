@@ -56,6 +56,7 @@
     <button id="connectBleBtn" class="btn-ble" type="button">1. Connect Smart Cane (BLE)</button>
     <button id="testVoiceBtn" class="btn-voice" type="button">2. Test Voice Override</button>
     <button id="manualSosBtn" class="btn-sos" type="button">3. Trigger SOS + GPS</button>
+    <button id="simObstacleBtn" class="btn-sim" type="button">Simulate BLE OBSTACLE</button>
   </div>
 
   <div class="card">
@@ -132,7 +133,7 @@ function sendAlertToFirebase(source, lat, lng, accuracy) {
     }
 function handleSos(source = "manual") {
       const message = source === "fall"
-        ? "Fall detected. Sending emergency alert and fetching location."
+        ? "Fall detected! Sharing live location with caregiver."
         : "Emergency alert activated. Fetching location.";
       speakOverride(message);
       logState.textContent = `SOS triggered (${source}). Fetching GPS...`;
@@ -163,8 +164,10 @@ function handleBleMessage(rawMsg) {
 
       if (upper.includes("SOS") || upper.includes("FALL")) {
         handleSos(upper.includes("FALL") ? "fall" : "ble-sos");
-      } else if (upper.includes("WATER")) {
-        speakOverride("Water detected ahead.");
+      } else if (upper.includes("WATER") || upper.includes("PUDDLE")) {
+        speakOverride("Puddle detected.");
+      } else if (upper.includes("OBSTACLE")) {
+        speakOverride("Obstacle ahead.");
       }
     }
 
@@ -207,6 +210,7 @@ function handleBleMessage(rawMsg) {
     document.getElementById("simSosBtn").addEventListener("click", () => handleBleMessage("SOS"));
     document.getElementById("simFallBtn").addEventListener("click", () => handleBleMessage("FALL"));
     document.getElementById("simWaterBtn").addEventListener("click", () => handleBleMessage("WATER"));
+    document.getElementById("simObstacleBtn").addEventListener("click", () => handleBleMessage("OBSTACLE"));
   </script>
 </body>
 </html>
